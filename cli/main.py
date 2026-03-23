@@ -586,6 +586,26 @@ def get_user_selections():
         )
         anthropic_effort = ask_anthropic_effort()
 
+    # Step 8: Financial data source
+    console.print(
+        create_question_box(
+            "Step 8: Data Source",
+            "Select the financial data provider (yfinance / akshare / tushare)",
+        )
+    )
+    selected_data_source = select_data_source()
+    console.print(f"[green]Data source:[/green] {selected_data_source}")
+
+    # Step 9: Output language
+    console.print(
+        create_question_box(
+            "Step 9: Output Language",
+            "Select the language for all analysis reports and agent outputs",
+        )
+    )
+    selected_output_language = select_output_language()
+    console.print(f"[green]Output language:[/green] {selected_output_language}")
+
     return {
         "ticker": selected_ticker,
         "analysis_date": analysis_date,
@@ -598,6 +618,8 @@ def get_user_selections():
         "google_thinking_level": thinking_level,
         "openai_reasoning_effort": reasoning_effort,
         "anthropic_effort": anthropic_effort,
+        "data_source": selected_data_source,
+        "output_language": selected_output_language,
     }
 
 
@@ -931,6 +953,16 @@ def run_analysis():
     config["google_thinking_level"] = selections.get("google_thinking_level")
     config["openai_reasoning_effort"] = selections.get("openai_reasoning_effort")
     config["anthropic_effort"] = selections.get("anthropic_effort")
+    # Apply selected data source to all data categories
+    data_source = selections.get("data_source", "yfinance")
+    config["data_vendors"] = {
+        "core_stock_apis": data_source,
+        "technical_indicators": data_source,
+        "fundamental_data": data_source,
+        "news_data": data_source,
+    }
+    # Apply output language
+    config["output_language"] = selections.get("output_language", "zh")
 
     # Create stats callback handler for tracking LLM/tool calls
     stats_handler = StatsCallbackHandler()

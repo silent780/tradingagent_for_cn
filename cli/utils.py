@@ -171,6 +171,16 @@ def select_shallow_thinking_agent(provider) -> str:
             ("GPT-OSS:latest (20B, local)", "gpt-oss:latest"),
             ("GLM-4.7-Flash:latest (30B, local)", "glm-4.7-flash:latest"),
         ],
+        "volcano": [
+            ("Doubao Seed 2.0 Lite - 快速低成本", "doubao-seed-2.0-lite"),
+            ("Doubao Seed 2.0 Pro - 均衡性价比", "doubao-seed-2.0-pro"),
+            ("GLM-4.7 - 智谱通用", "glm-4.7"),
+            ("DeepSeek V3.2 - 通用旗舰", "deepseek-v3.2"),
+            ("Doubao Seed Code - 代码专用", "doubao-seed-code"),
+            ("Doubao Seed 2.0 Code - 代码增强", "doubao-seed-2.0-code"),
+            ("MiniMax M2.5 - 多模态旗舰", "minimax-m2.5"),
+            ("Kimi K2.5 - 长上下文旗舰", "kimi-k2.5"),
+        ],
     }
 
     choice = questionary.select(
@@ -238,6 +248,16 @@ def select_deep_thinking_agent(provider) -> str:
             ("GPT-OSS:latest (20B, local)", "gpt-oss:latest"),
             ("Qwen3:latest (8B, local)", "qwen3:latest"),
         ],
+        "volcano": [
+            ("Doubao Seed 2.0 Pro - 均衡性价比", "doubao-seed-2.0-pro"),
+            ("Kimi K2.5 - 长上下文旗舰", "kimi-k2.5"),
+            ("MiniMax M2.5 - 多模态旗舰", "minimax-m2.5"),
+            ("DeepSeek V3.2 - 通用旗舰", "deepseek-v3.2"),
+            ("Doubao Seed 2.0 Code - 代码增强", "doubao-seed-2.0-code"),
+            ("GLM-4.7 - 智谱通用", "glm-4.7"),
+            ("Doubao Seed Code - 代码专用", "doubao-seed-code"),
+            ("Doubao Seed 2.0 Lite - 快速低成本", "doubao-seed-2.0-lite"),
+        ],
     }
 
     choice = questionary.select(
@@ -272,6 +292,7 @@ def select_llm_provider() -> tuple[str, str]:
         ("xAI", "https://api.x.ai/v1"),
         ("Openrouter", "https://openrouter.ai/api/v1"),
         ("Ollama", "http://localhost:11434/v1"),
+        ("Volcano", "https://ark.cn-beijing.volces.com/api/coding/v3"),
     ]
     
     choice = questionary.select(
@@ -356,3 +377,82 @@ def ask_gemini_thinking_config() -> str | None:
             ("pointer", "fg:green noinherit"),
         ]),
     ).ask()
+
+
+def select_data_source() -> str:
+    """Select financial data source.
+
+    Returns a vendor key string used in DEFAULT_CONFIG["data_vendors"].
+    """
+    DATA_SOURCE_OPTIONS = [
+        (
+            "YFinance  - 免费，支持全球市场（美股/港股/A股）、既有驱动，高并发易限流",
+            "yfinance",
+        ),
+        (
+            "AkShare  - 免费无需Key，东方财富数据源，支持A股/港股/美股历史行情及财务数据",
+            "akshare",
+        ),
+        (
+            "Tushare  - 需TUSHARE_TOKEN，A股专业级数据（日线/三表/公告）",
+            "tushare",
+        ),
+    ]
+
+    choice = questionary.select(
+        "Select Financial Data Source:",
+        choices=[
+            questionary.Choice(display, value=value)
+            for display, value in DATA_SOURCE_OPTIONS
+        ],
+        instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
+        style=questionary.Style(
+            [
+                ("selected", "fg:cyan noinherit"),
+                ("highlighted", "fg:cyan noinherit"),
+                ("pointer", "fg:cyan noinherit"),
+            ]
+        ),
+    ).ask()
+
+    if choice is None:
+        console.print("\n[red]No data source selected. Exiting...[/red]")
+        exit(1)
+
+    return choice
+
+
+def select_output_language() -> str:
+    """Select output language for LLM agent responses.
+
+    Returns a language code string to store in config['output_language'].
+    """
+    LANGUAGE_OPTIONS = [
+        ("中文（简体）Chinese - 默认 / Default", "zh"),
+        ("English", "en"),
+        ("繁體中文 Traditional Chinese", "zh-tw"),
+        ("日本語 Japanese", "ja"),
+        ("한국어 Korean", "ko"),
+    ]
+
+    choice = questionary.select(
+        "Select Output Language for Analysis Reports:",
+        choices=[
+            questionary.Choice(display, value=value)
+            for display, value in LANGUAGE_OPTIONS
+        ],
+        instruction="\n- Use arrow keys to navigate\n- Press Enter to select",
+        style=questionary.Style(
+            [
+                ("selected", "fg:cyan noinherit"),
+                ("highlighted", "fg:cyan noinherit"),
+                ("pointer", "fg:cyan noinherit"),
+            ]
+        ),
+    ).ask()
+
+    if choice is None:
+        console.print("\n[red]No language selected. Defaulting to Chinese...[/red]")
+        return "zh"
+
+    return choice

@@ -44,4 +44,26 @@ def create_msg_delete():
     return delete_messages
 
 
-        
+def get_language_instruction() -> str:
+    """Return a language directive string based on config['output_language'].
+
+    Reads the current runtime config and returns an instruction string to append
+    to agent prompts so all LLM outputs are produced in the configured language.
+    """
+    from tradingagents.dataflows.config import get_config
+
+    config = get_config()
+    lang = config.get("output_language", "zh")
+    _LANG_NAMES = {
+        "zh": "Simplified Chinese (简体中文)",
+        "en": "English",
+        "zh-tw": "Traditional Chinese (繁體中文)",
+        "ja": "Japanese (日本語)",
+        "ko": "Korean (한국어)",
+    }
+    lang_name = _LANG_NAMES.get(lang, lang)
+    return (
+        f"\n\nIMPORTANT: You MUST write your ENTIRE response in {lang_name}. "
+        f"All analysis, reports, recommendations, and outputs must be in {lang_name}. "
+        "Do not use any other language."
+    )

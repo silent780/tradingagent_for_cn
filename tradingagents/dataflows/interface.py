@@ -25,6 +25,32 @@ from .alpha_vantage import (
 from .alpha_vantage_common import AlphaVantageRateLimitError
 
 # Configuration and routing logic
+
+
+def _lazy(module_name: str, fn_name: str):
+    """Return a wrapper that lazily imports *fn_name* from *module_name* on first call.
+
+    This avoids hard import failures at startup when optional packages
+    (akshare, tushare) are not installed in the current environment.
+    An ImportError raised during the call is propagated as a RuntimeError
+    with a helpful install hint.
+    """
+    def _wrapper(*args, **kwargs):
+        import importlib
+        try:
+            mod = importlib.import_module(module_name, package=__package__)
+        except ImportError as exc:
+            pkg = module_name.rsplit(".", 1)[-1].replace("_data", "")
+            raise RuntimeError(
+                f"Optional dependency '{pkg}' is not installed. "
+                f"Install it with:  pip install {pkg}"
+            ) from exc
+        return getattr(mod, fn_name)(*args, **kwargs)
+    _wrapper.__name__ = fn_name
+    return _wrapper
+
+
+# Configuration and routing logic
 from .config import get_config
 
 # Tools organized by category
@@ -63,6 +89,8 @@ TOOLS_CATEGORIES = {
 VENDOR_LIST = [
     "yfinance",
     "alpha_vantage",
+    "akshare",
+    "tushare",
 ]
 
 # Mapping of methods to their vendor-specific implementations
@@ -71,41 +99,59 @@ VENDOR_METHODS = {
     "get_stock_data": {
         "alpha_vantage": get_alpha_vantage_stock,
         "yfinance": get_YFin_data_online,
+        "akshare": _lazy(".akshare_data", "get_stock_data"),
+        "tushare": _lazy(".tushare_data", "get_stock_data"),
     },
     # technical_indicators
     "get_indicators": {
         "alpha_vantage": get_alpha_vantage_indicator,
         "yfinance": get_stock_stats_indicators_window,
+        "akshare": _lazy(".akshare_data", "get_indicators"),
+        "tushare": _lazy(".tushare_data", "get_indicators"),
     },
     # fundamental_data
     "get_fundamentals": {
         "alpha_vantage": get_alpha_vantage_fundamentals,
         "yfinance": get_yfinance_fundamentals,
+        "akshare": _lazy(".akshare_data", "get_fundamentals"),
+        "tushare": _lazy(".tushare_data", "get_fundamentals"),
     },
     "get_balance_sheet": {
         "alpha_vantage": get_alpha_vantage_balance_sheet,
         "yfinance": get_yfinance_balance_sheet,
+        "akshare": _lazy(".akshare_data", "get_balance_sheet"),
+        "tushare": _lazy(".tushare_data", "get_balance_sheet"),
     },
     "get_cashflow": {
         "alpha_vantage": get_alpha_vantage_cashflow,
         "yfinance": get_yfinance_cashflow,
+        "akshare": _lazy(".akshare_data", "get_cashflow"),
+        "tushare": _lazy(".tushare_data", "get_cashflow"),
     },
     "get_income_statement": {
         "alpha_vantage": get_alpha_vantage_income_statement,
         "yfinance": get_yfinance_income_statement,
+        "akshare": _lazy(".akshare_data", "get_income_statement"),
+        "tushare": _lazy(".tushare_data", "get_income_statement"),
     },
     # news_data
     "get_news": {
         "alpha_vantage": get_alpha_vantage_news,
         "yfinance": get_news_yfinance,
+        "akshare": _lazy(".akshare_data", "get_news"),
+        "tushare": _lazy(".tushare_data", "get_news"),
     },
     "get_global_news": {
         "yfinance": get_global_news_yfinance,
         "alpha_vantage": get_alpha_vantage_global_news,
+        "akshare": _lazy(".akshare_data", "get_global_news"),
+        "tushare": _lazy(".tushare_data", "get_global_news"),
     },
     "get_insider_transactions": {
         "alpha_vantage": get_alpha_vantage_insider_transactions,
         "yfinance": get_yfinance_insider_transactions,
+        "akshare": _lazy(".akshare_data", "get_insider_transactions"),
+        "tushare": _lazy(".tushare_data", "get_insider_transactions"),
     },
 }
 
@@ -158,5 +204,10 @@ def route_to_vendor(method: str, *args, **kwargs):
             return impl_func(*args, **kwargs)
         except AlphaVantageRateLimitError:
             continue  # Only rate limits trigger fallback
+        except RuntimeError as exc:
+            # Lazy-loader raises RuntimeError when optional package is missing
+            if "not installed" in str(exc):
+                continue
+            raise
 
     raise RuntimeError(f"No available vendor for '{method}'")
